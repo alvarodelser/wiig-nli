@@ -1,0 +1,32 @@
+# wiig-nli: zero-shot NLI with a Spanish XNLI model, shared on wiig-net. The
+# only copy of that model: wiig-geotag calls it here. CPU.
+#
+# Consumers reach it as http://wiig-nli:8000 from wiig-net.
+# No published port by default: a 127.0.0.1 port is reachable from any shell on
+# the host, students' Jupyter terminals included (incident T13). To publish one
+# for debugging, add the override:
+#   docker compose -f docker-compose.yml -f docker-compose.debug.yml up -d
+# Fixed project name: Compose would otherwise take it from the folder, and
+# every container label and named volume derives from it.
+name: wiig-nli
+
+services:
+  wiig-nli:
+    build: .
+    image: wiig/nli:1.0
+    container_name: wiig-nli
+    restart: unless-stopped
+    environment:
+      NLI_MODEL: Recognai/bert-base-spanish-wwm-cased-xnli
+      NLP_LOG_LEVEL: INFO
+    mem_limit: ${NLI_MEM_LIMIT:-4g}
+    labels:
+      org.wiig.role: shared-ai
+      org.wiig.owner: ${WIIG_OWNER:-alvarodelser}
+    networks:
+      default: {}
+      wiig-net: {}
+
+networks:
+  wiig-net:
+    external: true
