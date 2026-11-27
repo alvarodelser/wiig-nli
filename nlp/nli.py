@@ -1,15 +1,28 @@
+import logging
 import os
 
+import torch
 from transformers import pipeline
 
 _MODEL_NAME = os.environ.get("NLI_MODEL", "Recognai/bert-base-spanish-wwm-cased-xnli")
+# "cuda" when the container has a GPU (compose reserves one), else "cpu". A missing
+# GPU falls back to CPU rather than failing: slower, still correct.
+_DEVICE = os.environ.get("NLI_DEVICE", "cpu")
 _pipeline = None
+log = logging.getLogger(__name__)
+
+
+def _device() -> str:
+    if _DEVICE.startswith("cuda") and not torch.cuda.is_available():
+        log.warning("NLI_DEVICE=%s but no GPU is visible: running on CPU", _DEVICE)
+        return "cpu"
+    return _DEVICE
 
 
 def _ensure_loaded() -> None:
     global _pipeline
     if _pipeline is None:
-        _pipeline = pipeline("zero-shot-classification", model=_MODEL_NAME)
+        _pipeline = pipeline("zero-shot-classification", model=_MODEL_NAME, device=_device())
 
 
 def classify(

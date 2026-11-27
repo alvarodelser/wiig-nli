@@ -1,5 +1,5 @@
 # wiig-nli: zero-shot NLI with a Spanish XNLI model, shared on wiig-net. The
-# only copy of that model: wiig-geotag calls it here. CPU.
+# only copy of that model: wiig-geotag calls it here. GPU 0 (~1 GB), CPU if none.
 #
 # Consumers reach it as http://wiig-nli:8000 from wiig-net.
 # No published port by default: a 127.0.0.1 port is reachable from any shell on
@@ -18,8 +18,22 @@ services:
     restart: unless-stopped
     environment:
       NLI_MODEL: Recognai/bert-base-spanish-wwm-cased-xnli
+      NLI_DEVICE: ${NLI_DEVICE:-cuda}
+      # torch defaults to one thread per core (96 on wiig) for whatever runs on
+      # CPU; a few are as fast for one small model and leave the rest to others.
+      OMP_NUM_THREADS: ${NLI_THREADS:-4}
+      MKL_NUM_THREADS: ${NLI_THREADS:-4}
+      TOKENIZERS_PARALLELISM: "false"
       NLP_LOG_LEVEL: INFO
     mem_limit: ${NLI_MEM_LIMIT:-4g}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              capabilities: [gpu]
+              # GPU 0, next to ollama_low; GPU 1 stays with ollama_high (agreed 2026-11-26).
+              device_ids: ["${GPU:-0}"]
     labels:
       org.wiig.role: shared-ai
       org.wiig.owner: ${WIIG_OWNER:-alvarodelser}
