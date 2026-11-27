@@ -1,7 +1,7 @@
 # wiig-nli
 
 Zero-shot NLI with a Spanish model, `Recognai/bert-base-spanish-wwm-cased-xnli`.
-Taken from nlp_service (its `nli` module). FastAPI on port 8000, on CPU.
+Taken from nlp_service (its `nli` module). FastAPI on port 8000, on GPU 0 (`NLI_DEVICE=cuda`, ~1 GB; CPU when no GPU is visible).
 
 This is the only copy of the model on the server. `wiig-geotag` uses it from
 here instead of loading its own.
